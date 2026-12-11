@@ -1,0 +1,25 @@
+// Intentionally Unsafe Policy: Rejected at Compile Time
+// Demonstrates SpecFlow catching BOTH direct and implicit PII leaks.
+
+struct PatientRecord {
+    ssn: @pii str,
+    has_condition: @pii bool
+}
+
+fn main() -> int {
+    let rec: PatientRecord = PatientRecord {
+        ssn: "123-45-6789",
+        has_condition: true
+    };
+
+    // Violation 1 (Direct Flow): emitting @pii field directly to @public sink
+    emit_public(rec.ssn);
+
+    // Violation 2 (Implicit Control-Flow Leak): mutating @public variable inside @pii branch
+    let risk_flag: @public int = 0;
+    if (rec.has_condition) {
+        risk_flag = 1;
+    }
+
+    return risk_flag;
+}

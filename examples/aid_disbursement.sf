@@ -1,0 +1,36 @@
+// Emergency Financial Aid Disbursement Policy
+// Demonstrates compile-time currency unit safety (USD vs cents) and @pii protection.
+
+struct Beneficiary {
+    tax_id: @pii str,
+    bank_routing: @pii str,
+    household_size: int,
+    base_grant: int<USD>
+}
+
+fn compute_total_cents(base_usd: int<USD>, per_dependent: int<cents>, dependents: int) -> int<cents> {
+    let base_cents: int<cents> = convert<cents>(base_usd);
+    let dep_bonus: int<cents> = per_dependent * dependents;
+    let total: int<cents> = base_cents + dep_bonus;
+    let cap: int<cents> = convert<cents>(2500<USD>);
+    return min(total, cap);
+}
+
+fn main() -> int {
+    let b: Beneficiary = Beneficiary {
+        tax_id: "901-44-7721",
+        bank_routing: "021000021",
+        household_size: 4,
+        base_grant: 1200<USD>
+    };
+
+    let per_dependent: int<cents> = 25000<cents>;
+    let payout_cents: int<cents> = compute_total_cents(b.base_grant, per_dependent, b.household_size - 1);
+
+    emit_public("beneficiary_tax_id=" + redact(b.tax_id));
+    emit_public("routing=" + redact(b.bank_routing));
+    emit_public(payout_cents);
+
+    assert(payout_cents == 195000<cents>);
+    return 0;
+}

@@ -1,0 +1,50 @@
+// Pediatric Medication Dosing Policy
+// Demonstrates compile-time dimensional analysis (mg/kg * kg -> mg, mg / (mg/mL) -> mL)
+// and @pii patient identity protection with redact(...).
+
+struct Patient {
+    full_name: @pii str,
+    mrn: @pii str,
+    weight: float<kg>,
+    age_years: int
+}
+
+fn compute_safe_dose(weight: float<kg>, rate: float<mg/kg>, cap: float<mg>) -> float<mg> {
+    let raw_dose: float<mg> = weight * rate;
+    if (raw_dose > cap) {
+        return cap;
+    }
+    return raw_dose;
+}
+
+fn compute_suspension_volume(dose: float<mg>, concentration: float<mg/mL>) -> float<mL> {
+    return dose / concentration;
+}
+
+fn main() -> int {
+    let p: Patient = Patient {
+        full_name: "Maya Lin",
+        mrn: "MRN-8841209",
+        weight: 22.5<kg>,
+        age_years: 7
+    };
+
+    let rate: float<mg/kg> = 15.0<mg/kg>;
+    let max_single_dose: float<mg> = 500.0<mg>;
+    let concentration: float<mg/mL> = 32.0<mg/mL>;
+
+    let dose_mg: float<mg> = compute_safe_dose(p.weight, rate, max_single_dose);
+    let dose_mcg: float<mcg> = convert<mcg>(dose_mg);
+    let volume_ml: float<mL> = compute_suspension_volume(dose_mg, concentration);
+
+    // Safe audit output: @pii fields must pass through redact(...)
+    emit_public("patient=" + redact(p.full_name));
+    emit_public("mrn=" + redact(p.mrn));
+    emit_public(dose_mg);
+    emit_public(dose_mcg);
+    emit_public(volume_ml);
+
+    assert(dose_mg == 337.5<mg>);
+    assert(dose_mcg == 337500.0<mcg>);
+    return 0;
+}

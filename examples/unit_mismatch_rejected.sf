@@ -1,0 +1,22 @@
+// Intentionally Unsafe Policy: Rejected at Compile Time
+// Demonstrates SpecFlow catching medical dosing (mg vs mcg) and currency (USD vs cents) unit errors.
+
+fn charge_cents(amount: int<cents>) -> int<cents> {
+    return amount;
+}
+
+fn main() -> int {
+    let bolus: float<mg> = 2.0<mg>;
+    let infusion: float<mcg> = 500.0<mcg>;
+
+    // Violation 1: Adding mg + mcg without explicit convert<mg>(...)
+    let unsafe_total: float<mg> = bolus + infusion;
+
+    // Violation 2: Passing USD where cents is expected
+    let fee_usd: int<USD> = 25<USD>;
+    let charged: int<cents> = charge_cents(fee_usd);
+
+    emit_public(unsafe_total);
+    emit_public(charged);
+    return 0;
+}
